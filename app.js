@@ -97,8 +97,6 @@ simplePdfBytes = simplePdfBytesPreviewStyle;
 const previewPdfBuilderWithoutVatColumn = simplePdfBytes;
 simplePdfBytes = function (data) {
   const pdf = previewPdfBuilderWithoutVatColumn(data);
-  let nextItemBaseline = 630;
-  let rowIndex = 0;
   return pdf.split('\n').filter((command) => {
     const textMatch = command.match(/\(([^()]*(?:\\.[^()]*)*)\) Tj ET$/);
     if (!textMatch) return true;
@@ -111,30 +109,26 @@ simplePdfBytes = function (data) {
   }).map((command) => {
     const rule = command.match(/^(0\.90 0\.92 0\.94 RG 0\.5 w 45 )([0-9.]+)( m 550 )([0-9.]+)( l S)$/);
     if (rule && Math.abs(Number(rule[2]) - Number(rule[4])) < 0.1 && Number(rule[2]) >= 535 && Number(rule[2]) <= 635) {
-      const description = String(items[rowIndex]?.description || '-');
-      const wrapped = [];
-      description.split(/\s+/).forEach((word) => {
-        const current = wrapped[wrapped.length - 1];
-        if (!current || `${current} ${word}`.length > 62) wrapped.push(word);
-        else wrapped[wrapped.length - 1] = `${current} ${word}`;
-      });
-      const baselineY = nextItemBaseline - (wrapped.length - 1) * 10;
-      const separatorY = (baselineY - 12).toFixed(1);
-      nextItemBaseline -= Math.max(24, wrapped.length * 10 + 14);
-      rowIndex += 1;
+      const separatorY = (Number(rule[2]) + 6).toFixed(1);
       return `${rule[1]}${separatorY}${rule[3]}${separatorY}${rule[5]}`;
+    }
+    const totalsRule = command.match(/^(0\.08 0\.41 0\.82 RG [0-9.]+ w 470 )([0-9.]+)( m 550 )([0-9.]+)( l S)$/);
+    if (totalsRule && Math.abs(Number(totalsRule[2]) - Number(totalsRule[4])) < 0.1 && Number(totalsRule[2]) < 560) {
+      const raisedY = (Number(totalsRule[2]) + 12).toFixed(1);
+      return `${totalsRule[1]}${raisedY}${totalsRule[3]}${raisedY}${totalsRule[5]}`;
     }
     const match = command.match(/^(.*?) (-?[0-9.]+) ([0-9.]+) Td \(([^()]*(?:\\.[^()]*)*)\) Tj ET$/);
     if (!match) return command;
     const [, prefix, xText, yText, label] = match;
     const y = Number(yText);
-    if (y < 560 || y > 652) return command;
+    if (y < 450 || y > 560) return command;
+    if (/^(Subtotal|IVA|Total|\d[\d.,]* €)$/.test(label)) {
+      return `${prefix} ${xText} ${(y + 12).toFixed(1)} Td (${label}) Tj ET`;
+    }
     let shift = 0;
     const originalX = Number(xText);
     if (label === 'UD.' || (/^\d+$/.test(label) && originalX < 430)) shift = -25;
-    else if (label === 'PRECIO') shift = -10;
-    else if (/^\d[\d.,]* €$/.test(label) && originalX >= 430 && originalX < 500) shift = -35;
-    else if (label === 'IMPORTE' || (/^\d[\d.,]* €$/.test(label) && originalX >= 500)) shift = -15;
+    else if (label === 'PRECIO' || (/^\d[\d.,]* €$/.test(label) && originalX >= 430 && originalX < 500)) shift = -20;
     if (!shift) return command;
     return `${prefix} ${(Number(xText) + shift).toFixed(1)} ${yText} Td (${label}) Tj ET`;
   }).join('\n');
