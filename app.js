@@ -107,6 +107,11 @@ simplePdfBytes = function (data) {
     if (label === 'IVA' && Math.abs(y - 652) < 0.1) return false;
     return true;
   }).map((command) => {
+    const rule = command.match(/^(0\.90 0\.92 0\.94 RG 0\.5 w 45 )([0-9.]+)( m 550 )([0-9.]+)( l S)$/);
+    if (rule && Math.abs(Number(rule[2]) - Number(rule[4])) < 0.1 && Number(rule[2]) >= 535 && Number(rule[2]) <= 635) {
+      const raisedY = (Number(rule[2]) + 7).toFixed(1);
+      return `${rule[1]}${raisedY}${rule[3]}${raisedY}${rule[5]}`;
+    }
     const match = command.match(/^(.*?) (-?[0-9.]+) ([0-9.]+) Td \(([^()]*(?:\\.[^()]*)*)\) Tj ET$/);
     if (!match) return command;
     const [, prefix, xText, yText, label] = match;
