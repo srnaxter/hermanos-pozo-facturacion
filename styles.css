@@ -45,3 +45,8 @@
 /* Tabla de conceptos sin columna IVA por línea. */
 .items-head,.item-row{grid-template-columns:2.5fr .75fr .95fr 1fr 25px}
 @media(max-width:720px){.items-head,.item-row{grid-template-columns:minmax(0,1.5fr) 42px 58px 62px 20px}}
+
+/* Alinear el total del editor con su encabezado y centrarlo verticalmente. */
+.item-row{align-items:center}
+.item-total{padding-top:0;align-self:center}
+.items-head span:nth-child(4){text-align:right}
