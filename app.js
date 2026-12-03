@@ -120,7 +120,8 @@ simplePdfBytes = function (data) {
     let shift = 0;
     const originalX = Number(xText);
     if (label === 'UD.' || (/^\d+$/.test(label) && originalX < 430)) shift = -25;
-    else if (label === 'PRECIO' || (/^\d[\d.,]* €$/.test(label) && originalX >= 430 && originalX < 500)) shift = -30;
+    else if (label === 'PRECIO') shift = -10;
+    else if (/^\d[\d.,]* €$/.test(label) && originalX >= 430 && originalX < 500) shift = -30;
     else if (label === 'IMPORTE' || (/^\d[\d.,]* €$/.test(label) && originalX >= 500)) shift = -10;
     if (!shift) return command;
     return `${prefix} ${(Number(xText) + shift).toFixed(1)} ${yText} Td (${label}) Tj ET`;
