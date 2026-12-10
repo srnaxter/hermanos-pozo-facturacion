@@ -129,7 +129,7 @@ simplePdfBytes = function (data) {
 };
 const cleanPdfTextWithoutEuro = simplePdfText;
 simplePdfText = function (value) {
-  return cleanPdfTextWithoutEuro(String(value || '').replace(/€/g, '__HP_EURO__')).replace(/__HP_EURO__/g, '\x80');
+  return cleanPdfTextWithoutEuro(String(value || '').replace(/€/g, '__HP_EURO__')).replace(/__HP_EURO__/g, '\\200');
 };
 const pdfBytesBeforeWinAnsi = simplePdfBytes;
 simplePdfBytes = function (data) {
