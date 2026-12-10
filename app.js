@@ -127,3 +127,11 @@ simplePdfBytes = function (data) {
     return `${prefix} ${(Number(xText) + shift).toFixed(1)} ${yText} Td (${label}) Tj ET`;
   }).join('\n');
 };
+const cleanPdfTextWithoutEuro = simplePdfText;
+simplePdfText = function (value) {
+  return cleanPdfTextWithoutEuro(String(value || '').replace(/€/g, '__HP_EURO__')).replace(/__HP_EURO__/g, '\x80');
+};
+const pdfBytesBeforeWinAnsi = simplePdfBytes;
+simplePdfBytes = function (data) {
+  return pdfBytesBeforeWinAnsi(data).replace('/BaseFont /Helvetica >>', '/BaseFont /Helvetica /Encoding /WinAnsiEncoding >>').replace('/BaseFont /Helvetica-Bold >>', '/BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+};
