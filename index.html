@@ -22,17 +22,19 @@
       <section class="login-card" aria-labelledby="loginTitle">
         <div class="mobile-brand"><span class="brand-mark">HP</span> Hermanos Pozo</div>
         <div class="eyebrow">Área privada</div>
-        <h1 id="loginTitle">Bienvenido de nuevo</h1>
-        <p class="muted">Accede para crear y gestionar tus facturas.</p>
+        <h1 id="loginTitle">Crea tu acceso</h1>
+        <p class="muted" id="loginDescription">Define un usuario y una contraseña para este navegador.</p>
         <form id="loginForm" class="login-form">
           <label for="username">Usuario</label>
-          <div class="input-wrap"><span>✦</span><input id="username" autocomplete="username" placeholder="admin" required /></div>
+          <div class="input-wrap"><span>✦</span><input id="username" autocomplete="username" required /></div>
           <label for="password">Contraseña</label>
-          <div class="input-wrap"><span>●</span><input id="password" type="password" autocomplete="current-password" placeholder="••••••••" required /><button type="button" id="togglePassword" class="eye" aria-label="Mostrar contraseña">◉</button></div>
+          <div class="input-wrap"><span>●</span><input id="password" type="password" autocomplete="new-password" minlength="8" required /><button type="button" id="togglePassword" class="eye" aria-label="Mostrar contraseña">◉</button></div>
+          <label id="passwordConfirmLabel" class="hidden" for="passwordConfirm">Repite la contraseña</label>
+          <div id="passwordConfirmWrap" class="input-wrap hidden"><span>●</span><input id="passwordConfirm" type="password" autocomplete="new-password" minlength="8" /></div>
           <div id="loginError" class="error" role="alert"></div>
-          <button class="primary-button login-button" type="submit">Entrar al panel <span>→</span></button>
+          <button class="primary-button login-button" type="submit"><span id="loginButtonLabel">Crear acceso</span><span>→</span></button>
         </form>
-        <p class="login-hint">Demo: <strong>admin</strong> · <strong>HermanosPozo2026!</strong></p>
+        <p class="login-hint" id="loginHint">El acceso se guarda solo en este navegador.</p>
       </section>
     </main>
   </div>
@@ -72,7 +74,7 @@
     </div>
   </div>
   <script src="vendor/jspdf.umd.min.js"></script>
-  <script src="app.js?v=17"></script>
+  <script src="app.js?v=20"></script>
   <script>
     const pdfButton = document.querySelector('#downloadPdf');
     if (pdfButton) {
@@ -88,3 +90,4 @@
   </script>
 </body>
 </html>
+

@@ -13,6 +13,7 @@
 .invoice-table th:nth-child(3),.invoice-table td:nth-child(3){width:18%}
 .invoice-table th:nth-child(4),.invoice-table td:nth-child(4){width:12%}
 .invoice-table th:nth-child(5),.invoice-table td:nth-child(5){width:20%}
+.invoice-table td:nth-child(3){position:relative;left:4px}
 .invoice-logo{display:block;width:150px;height:auto;max-height:78px;object-fit:contain;object-position:left center}
 .invoice-header{border-bottom-color:#1264c4}
 .invoice-title h4{color:#1264c4}
@@ -50,3 +51,4 @@
 .item-row{align-items:center}
 .item-total{padding-top:0;align-self:center}
 .items-head span:nth-child(4){text-align:right}
+

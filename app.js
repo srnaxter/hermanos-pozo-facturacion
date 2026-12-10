@@ -2,6 +2,8 @@ const $ = (selector) => document.querySelector(selector);
 const loginView = $('#loginView');
 const appView = $('#appView');
 const STORAGE_KEY = 'hermanos-pozo-invoice';
+const CREDENTIALS_KEY = 'hp-local-credentials-v1';
+const SESSION_KEY = 'hp-auth-v1';
 $('#mobileMenuToggle').addEventListener('click', () => { const sidebar = document.querySelector('.sidebar'); const open = sidebar.classList.toggle('menu-open'); $('#mobileMenuToggle').setAttribute('aria-expanded', String(open)); $('#mobileMenuToggle').textContent = open ? '×' : '☰'; });
 let items = [
   { description: 'Servicio profesional', quantity: 1, price: 0, tax: 21 },
@@ -16,16 +18,60 @@ function dateValue(date) { return date.toISOString().slice(0, 10); }
 function escapeHtml(value = '') { return String(value).replace(/[&<>'"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', "'":'&#039;', '"':'&quot;' }[c])); }
 
 function showApp() { loginView.classList.add('hidden'); appView.classList.remove('hidden'); syncDocumentTypeNav(); renderItems(); renderPreview(); }
-if (sessionStorage.getItem('hp-auth') === 'true') showApp();
+function savedCredentials() {
+  try { return JSON.parse(localStorage.getItem(CREDENTIALS_KEY) || 'null'); }
+  catch { return null; }
+}
+function configureLoginForm() {
+  const isSetup = !savedCredentials();
+  $('#loginTitle').textContent = isSetup ? 'Crea tu acceso' : 'Bienvenido de nuevo';
+  $('#loginDescription').textContent = isSetup ? 'Define un usuario y una contraseña para este navegador.' : 'Accede para crear y gestionar tus facturas.';
+  $('#passwordConfirmLabel').classList.toggle('hidden', !isSetup);
+  $('#passwordConfirmWrap').classList.toggle('hidden', !isSetup);
+  $('#passwordConfirm').required = isSetup;
+  $('#password').autocomplete = isSetup ? 'new-password' : 'current-password';
+  $('#loginButtonLabel').textContent = isSetup ? 'Crear acceso' : 'Entrar al panel';
+  $('#loginHint').textContent = isSetup ? 'El acceso se guarda solo en este navegador.' : 'Si es tu primer acceso en este dispositivo, crea tu usuario y contraseña.';
+}
+async function passwordHash(password, salt) {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: new TextEncoder().encode(salt), iterations: 150000 }, key, 256);
+  return Array.from(new Uint8Array(bits), byte => byte.toString(16).padStart(2, '0')).join('');
+}
+configureLoginForm();
+if (sessionStorage.getItem(SESSION_KEY) === 'true' && savedCredentials()) showApp();
 
-$('#loginForm').addEventListener('submit', (event) => {
+$('#loginForm').addEventListener('submit', async (event) => {
   event.preventDefault();
-  const valid = $('#username').value.trim() === 'admin' && $('#password').value === 'HermanosPozo2026!';
-  if (!valid) { $('#loginError').textContent = 'Usuario o contraseña incorrectos.'; return; }
-  sessionStorage.setItem('hp-auth', 'true'); showApp();
+  const username = $('#username').value.trim();
+  const password = $('#password').value;
+  const confirmPassword = $('#passwordConfirm').value;
+  const credentials = savedCredentials();
+  const error = $('#loginError');
+  error.textContent = '';
+  try {
+    if (!credentials) {
+      if (password.length < 8) { error.textContent = 'La contraseña debe tener al menos 8 caracteres.'; return; }
+      if (password !== confirmPassword) { error.textContent = 'Las contraseñas no coinciden.'; return; }
+      const salt = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
+      const hash = await passwordHash(password, salt);
+      localStorage.setItem(CREDENTIALS_KEY, JSON.stringify({ username, salt, hash }));
+    } else {
+      const hash = await passwordHash(password, credentials.salt);
+      if (username.toLocaleLowerCase() !== String(credentials.username).toLocaleLowerCase() || hash !== credentials.hash) {
+        error.textContent = 'Usuario o contraseña incorrectos.';
+        return;
+      }
+    }
+    sessionStorage.setItem(SESSION_KEY, 'true');
+    showApp();
+  } catch (loginError) {
+    console.error(loginError);
+    error.textContent = 'No se pudo guardar el acceso seguro en este navegador. Abre la web mediante HTTPS.';
+  }
 });
 $('#togglePassword').addEventListener('click', () => { const input = $('#password'); input.type = input.type === 'password' ? 'text' : 'password'; });
-$('#logoutButton').addEventListener('click', () => { sessionStorage.removeItem('hp-auth'); appView.classList.add('hidden'); loginView.classList.remove('hidden'); });
+$('#logoutButton').addEventListener('click', () => { sessionStorage.removeItem(SESSION_KEY); appView.classList.add('hidden'); loginView.classList.remove('hidden'); configureLoginForm(); });
 
 const today = new Date();
 $('#invoiceDate').value = dateValue(today);
@@ -120,9 +166,9 @@ simplePdfBytes = function (data) {
     let shift = 0;
     const originalX = Number(xText);
     if (label === 'UD.' || (/^\d+$/.test(label) && originalX < 430)) shift = -25;
-    else if (label === 'PRECIO') shift = -10;
-    else if (/^\d[\d.,]* €$/.test(label) && originalX >= 430 && originalX < 500) shift = -30;
-    else if (label === 'IMPORTE' || (/^\d[\d.,]* €$/.test(label) && originalX >= 500)) shift = -10;
+    else if (label === 'PRECIO' || label === 'IMPORTE') shift = -16;
+    else if (/^\d[\d.,]* €$/.test(label) && originalX >= 430 && originalX < 500) shift = -20;
+    else if (/^\d[\d.,]* €$/.test(label) && originalX >= 500) shift = -10;
     if (!shift) return command;
     return `${prefix} ${(Number(xText) + shift).toFixed(1)} ${yText} Td (${label}) Tj ET`;
   }).join('\n');
@@ -135,3 +181,4 @@ const pdfBytesBeforeWinAnsi = simplePdfBytes;
 simplePdfBytes = function (data) {
   return pdfBytesBeforeWinAnsi(data).replace('/BaseFont /Helvetica >>', '/BaseFont /Helvetica /Encoding /WinAnsiEncoding >>').replace('/BaseFont /Helvetica-Bold >>', '/BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
 };
+
